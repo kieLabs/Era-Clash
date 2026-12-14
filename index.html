@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Era Clash: Vanguard | GamerKie Presents</title>
+<style>
+  :root {
+    --bg-outer: #0b101b;
+    --panel-bg: rgba(15, 23, 42, 0.94);
+    --card-bg: #1e293b;
+    --card-border: #334155;
+    --accent-gold: #fbbf24;
+    --accent-cyan: #22d3ee;
+    --accent-green: #22c55e;
+    --accent-red: #ef4444;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-outer);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: var(--text-main);
+    touch-action: manipulation;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #1a2e22;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* TOP HUD */
+  .top-hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .hud-left, .hud-right {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    pointer-events: auto;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(15, 23, 42, 0.82);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    transition: transform 0.1s;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.active-speed {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #fde68a;
+    color: #0f172a;
+    font-size: 13px;
+  }
+
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+  }
+
+  .pill-sub {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent-gold);
+    display: block;
+    line-height: 1;
+  }
+
+  .coin-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #b45309);
+    border: 2px solid #fffbeb;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .stage-badge {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(34, 211, 238, 0.45);
+    border-radius: 12px;
+    padding: 4px 12px;
+    text-align: center;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .stage-badge .era-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .stage-badge .stage-num {
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  /* HUB OVERLAY */
+  #hubLayer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  .hub-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 66px 16px 14px;
+    pointer-events: none;
+  }
+
+  .hub-card {
+    width: 100%;
+    max-width: 390px;
+    background: var(--panel-bg);
+    border: 2px solid rgba(255,255,255,0.14);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.55);
+    pointer-events: auto;
+    backdrop-filter: blur(8px);
+  }
+
+  .brand-tag {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .brand-tag .sub {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    font-weight: 800;
+  }
+  .brand-tag h1 {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    background: linear-gradient(180deg, #ffffff, #cbd5e1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  .matchup-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .side-info { text-align: center; flex: 1; }
+  .side-info .label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+  .side-info .name { font-size: 14px; font-weight: 900; margin-top: 2px; }
+  .side-info.player .name { color: #34d399; }
+  .side-info.enemy .name { color: #fb7185; }
+  .vs-badge {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--accent-gold);
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    border-radius: 10px;
+    padding: 4px 9px;
+    margin: 0 8px;
+  }
+
+  .fight-btn {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 15px 16px;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #0f172a;
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+    box-shadow: 0 6px 0 #b45309, 0 10px 20px rgba(245, 158, 11, 0.35);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .fight-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #b45309;
+  }
+
+  .tip-line {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+
+  /* UPGRADES TAB */
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent-cyan);
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .unit-unlock-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .u-card {
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    padding: 8px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .u-card.unlocked {
+    border-color: #34d399;
+    background: rgba(16, 185, 129, 0.12);
+  }
+  .u-card .u-ico { font-size: 26px; line-height: 1.1; }
+  .u-card .u-name { font-size: 11px; font-weight: 800; color: #fff; }
+  .u-card .u-stat { font-size: 10px; color: var(--text-muted); }
+
+  .buy-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #052e16;
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    box-shadow: 0 3px 0 #14532d;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 72px;
+  }
+  .buy-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #14532d; }
+  .buy-btn:disabled {
+    background: #334155;
+    color: #94a3b8;
+    box-shadow: 0 3px 0 #1e293b;
+    cursor: not-allowed;
+  }
+  .owned-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: #34d399;
+    padding: 4px 0;
+  }
+
+  .upgrade-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+  }
+  .upgrade-row .left { display: flex; align-items: center; gap: 9px; }
+  .upgrade-row .u-emoji { font-size: 22px; }
+  .upgrade-row .title { font-size: 13px; font-weight: 800; }
+  .upgrade-row .val { font-size: 11px; color: var(--accent-cyan); font-weight: 700; }
+
+  .evolve-box {
+    margin-top: 8px;
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.35), rgba(30, 41, 59, 0.95));
+    border: 2px solid #8b5cf6;
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .evolve-box .e-title { font-size: 11px; color: #c4b5fd; font-weight: 800; text-transform: uppercase; }
+  .evolve-box .e-name { font-size: 15px; font-weight: 900; color: #fff; }
+
+  /* BOTTOM HUB NAV */
+  .hub-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(15, 23, 42, 0.95);
+    border-top: 2px solid rgba(255,255,255,0.12);
+    pointer-events: auto;
+  }
+  .nav-btn {
+    border: 2px solid #334155;
+    border-radius: 14px;
+    background: #1e293b;
+    color: #cbd5e1;
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn .ico { font-size: 20px; }
+  .nav-btn.active {
+    background: linear-gradient(180deg, #f59e0b, #d97706);
+    border-color: #fde68a;
+    color: #0f172a;
+    transform: translateY(-3px);
+    box-shadow: 0 5px 14px rgba(245, 158, 11, 0.35);
+  }
+
+  /* BATTLE BOTTOM HUD */
+  #battleHud {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(15,23,42,0.88), rgba(15,23,42,0.98));
+    border-top: 2px solid rgba(34, 211, 238, 0.35);
+    z-index: 20;
+    display: none;
+  }
+
+  .energy-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .energy-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #0f172a;
+    border: 2px solid #22d3ee;
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-weight: 900;
+    font-size: 16px;
+    color: #67e8f9;
+    min-width: 72px;
+    justify-content: center;
+  }
+  .energy-track {
+    flex: 1;
+    height: 14px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+    position: relative;
+  }
+  .energy-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #06b6d4, #67e8f9);
+    transition: width 0.05s linear;
+  }
+  .rate-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: #94a3b8;
+    min-width: 46px;
+    text-align: right;
+  }
+
+  .deploy-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 7px;
+    align-items: stretch;
+  }
+
+  .deploy-btn {
+    position: relative;
+    border: 2px solid #334155;
+    border-radius: 14px;
+    background: #1e293b;
+    color: #fff;
+    padding: 7px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: transform 0.08s, border-color 0.15s;
+  }
+  .deploy-btn.ready {
+    border-color: #34d399;
+    background: linear-gradient(180deg, #1e3a3a, #0f292b);
+    box-shadow: 0 3px 0 #065f46;
+  }
+  .deploy-btn.selected {
+    box-shadow: 0 0 0 2px #fde047, 0 3px 0 #065f46;
+  }
+  .deploy-btn.ready:active { transform: translateY(2px); }
+  .deploy-btn.locked, .deploy-btn.cant-afford {
+    opacity: 0.55;
+  }
+  .deploy-btn .d-ico { font-size: 22px; line-height: 1.1; }
+  .deploy-btn .d-name { font-size: 10px; font-weight: 800; color: #cbd5e1; white-space: nowrap; }
+  .deploy-btn .d-cost {
+    font-size: 11px;
+    font-weight: 900;
+    color: #67e8f9;
+    background: rgba(0,0,0,0.4);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
+  .power-btn {
+    width: 66px;
+    border: 2px solid #7c3aed;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #4c1d95, #2e1065);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    font-weight: 900;
+    font-size: 10px;
+  }
+  .power-btn:disabled {
+    opacity: 0.45;
+    border-color: #475569;
+    background: #1e293b;
+    cursor: not-allowed;
+  }
+  .power-btn .p-ico { font-size: 20px; }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 40;
+    backdrop-filter: blur(5px);
+  }
+  .modal-backdrop.show { display: flex; }
+
+  .modal-box {
+    width: 100%;
+    max-width: 340px;
+    background: #0f172a;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 22px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.7);
+  }
+  .modal-title {
+    font-size: 26px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .modal-title.win { color: #fde047; }
+  .modal-title.lose { color: #fb7185; }
+  .chest-visual {
+    font-size: 58px;
+    margin: 8px 0;
+    animation: bounce 1.1s infinite ease-in-out;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.06); }
+  }
+  .reward-list {
+    background: #1e293b;
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin: 12px 0 16px;
+    font-size: 14px;
+  }
+  .reward-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 4px 0;
+    font-weight: 700;
+  }
+  .reward-row.total {
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 6px;
+    margin-top: 6px;
+    color: var(--accent-gold);
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .modal-btn {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #052e16;
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    box-shadow: 0 4px 0 #14532d;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .modal-btn.secondary {
+    background: #334155;
+    color: #f8fafc;
+    box-shadow: 0 4px 0 #1e293b;
+  }
+  .modal-btn.danger {
+    background: #dc2626;
+    color: #fff;
+    box-shadow: 0 4px 0 #7f1d1d;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TOP HUD -->
+  <div class="top-hud">
+    <div class="hud-left">
+      <div class="hud-row">
+        <button class="icon-btn" id="btnSettings" title="Settings">⚙️</button>
+        <button class="icon-btn hidden" id="btnPause" title="Pause">⏸</button>
+        <button class="icon-btn hidden" id="btnSpeed" title="Battle Speed">1x</button>
+      </div>
+    </div>
+
+    <div class="stage-badge" id="stageBadge">
+      <div class="era-name" id="topEraName">Stoneborne</div>
+      <div class="stage-num" id="topStageNum">Stage 1</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="pill">
+        <span class="coin-dot"></span>
+        <span id="totalCoinsText">25</span>
+      </div>
+      <div class="pill hidden" id="battleCoinsPill">
+        <span class="coin-dot"></span>
+        <div>
+          <span class="pill-sub">Loot</span>
+          <span id="battleCoinsText">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUB LAYER -->
+  <div id="hubLayer">
+    <div class="hub-center">
+      <!-- BATTLE TAB -->
+      <div class="hub-card" id="tabBattle">
+        <div class="brand-tag">
+          <div class="sub">GamerKie Presents</div>
+          <h1>ERA CLASH: VANGUARD</h1>
+        </div>
+        <div class="matchup-box">
+          <div class="side-info player">
+            <div class="label">Your Force</div>
+            <div class="name" id="hubPlayerEra">Stoneborne</div>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="side-info enemy">
+            <div class="label">Enemy Stage <span id="hubEnemyStage">1</span></div>
+            <div class="name" id="hubEnemyName">Wild Raiders</div>
+          </div>
+        </div>
+        <button class="fight-btn" id="btnFight">⚔️ FIGHT!</button>
+        <div class="tip-line">Tap unit cards or tap inside the glowing zone during battle to deploy!</div>
+      </div>
+
+      <!-- UPGRADES TAB -->
+      <div class="hub-card hidden" id="tabUpgrades">
+        <div class="section-title">
+          <span>Era Units</span>
+          <span id="upgEraLabel">Stoneborne</span>
+        </div>
+        <div class="unit-unlock-grid" id="unitUnlockGrid"></div>
+
+        <div class="section-title"><span>Base &amp; Economy</span></div>
+        <div class="upgrade-row">
+          <div class="left">
+            <div class="u-emoji">⚡</div>
+            <div>
+              <div class="title">Energy Flow</div>
+              <div class="val" id="prodRateVal">0.42 / sec</div>
+            </div>
+          </div>
+          <button class="buy-btn" id="btnBuyProd">
+            <span class="coin-dot" style="width:13px;height:13px;"></span>
+            <span id="prodCostText">15</span>
+          </button>
+        </div>
+
+        <div class="upgrade-row">
+          <div class="left">
+            <div class="u-emoji">🏰</div>
+            <div>
+              <div class="title">Fortress Armor</div>
+              <div class="val" id="baseHpVal">140 HP</div>
+            </div>
+          </div>
+          <button class="buy-btn" id="btnBuyBase">
+            <span class="coin-dot" style="width:13px;height:13px;"></span>
+            <span id="baseCostText">25</span>
+          </button>
+        </div>
+
+        <div class="evolve-box" id="evolveBox">
+          <div>
+            <div class="e-title">Next Civilization</div>
+            <div class="e-name" id="nextEraName">Ironforge Era</div>
+          </div>
+          <button class="buy-btn" id="btnEvolve" style="background:linear-gradient(180deg,#a78bfa,#7c3aed);color:#fff;box-shadow:0 3px 0 #4c1d95;">
+            <span class="coin-dot" style="width:13px;height:13px;"></span>
+            <span id="evolveCostText">450</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TACTICS / POWER TAB -->
+      <div class="hub-card hidden" id="tabPowers">
+        <div class="section-title"><span>Tactical Ability</span></div>
+        <div class="upgrade-row" style="margin-bottom:10px;">
+          <div class="left">
+            <div class="u-emoji">🌩️</div>
+            <div>
+              <div class="title">Thunder Strike</div>
+              <div class="val" id="powerDescVal">Blasts enemy frontline (16s CD)</div>
+            </div>
+          </div>
+          <button class="buy-btn" id="btnBuyPower">
+            <span class="coin-dot" style="width:13px;height:13px;"></span>
+            <span id="powerCostText">180</span>
+          </button>
+        </div>
+        <div class="tip-line" id="powerTipText">Unlock Thunder Strike to unleash lightning on enemy clusters mid-battle!</div>
+      </div>
+    </div>
+
+    <div class="hub-nav">
+      <button class="nav-btn" data-tab="upgrades" id="navUpgrades">
+        <span class="ico">💪</span>
+        <span>Upgrades</span>
+      </button>
+      <button class="nav-btn active" data-tab="battle" id="navBattle">
+        <span class="ico">⚔️</span>
+        <span>Battle</span>
+      </button>
+      <button class="nav-btn" data-tab="powers" id="navPowers">
+        <span class="ico">🌩️</span>
+        <span>Tactics</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- BATTLE BOTTOM HUD -->
+  <div id="battleHud">
+    <div class="energy-bar-wrap">
+      <div class="energy-pill">⚡ <span id="energyInt">0</span></div>
+      <div class="energy-track">
+        <div class="energy-fill" id="energyFill"></div>
+      </div>
+      <div class="rate-tag" id="battleRateText">0.42/s</div>
+    </div>
+    <div class="deploy-row">
+      <button class="deploy-btn" id="deploy0"></button>
+      <button class="deploy-btn" id="deploy1"></button>
+      <button class="deploy-btn" id="deploy2"></button>
+      <button class="power-btn" id="btnUsePower" title="Thunder Strike">
+        <span class="p-ico">🌩️</span>
+        <span id="powerCdLabel">LOCKED</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal-box">
+      <div class="modal-title win" id="resTitle">VICTORY!</div>
+      <div class="chest-visual" id="resVisual">🏆</div>
+      <div class="reward-list">
+        <div class="reward-row"><span>Battle Loot</span><span id="resLoot">+0</span></div>
+        <div class="reward-row"><span>Victory Bonus</span><span id="resBonus">+0</span></div>
+        <div class="reward-row total"><span>Total Earned</span><span id="resTotal">+0</span></div>
+      </div>
+      <button class="modal-btn" id="btnResultContinue">COLLECT &amp; CONTINUE</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS / PAUSE MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-title" id="settingsTitle" style="color:#fff;">SETTINGS</div>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:14px;">Era Clash: Vanguard • GamerKie Presents</p>
+      <button class="modal-btn secondary" id="btnToggleSound">🔊 Sound: ON</button>
+      <button class="modal-btn hidden" id="btnResume">▶ RESUME BATTLE</button>
+      <button class="modal-btn danger hidden" id="btnRetreat">🏳 RETREAT (Keep Loot)</button>
+      <button class="modal-btn danger" id="btnResetSave" style="margin-top:12px;">🗑 Reset Progress</button>
+      <button class="modal-btn secondary" id="btnCloseSettings">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== ORIGINAL ERAS & UNIT DATA ==================== */
+  const ERAS = [
+    {
+      name: 'Stoneborne',
+      enemyName: 'Timber Clans',
+      evolveCost: 450,
+      ground: '#d9c58c',
+      path: '#c4ab6c',
+      cliff: '#4a7c44',
+      cliffDark: '#365e32',
+      playerBase: '#0d9488',
+      playerTrim: '#5eead4',
+      enemyBase: '#991b1b',
+      enemyTrim: '#fca5a5',
+      units: [
+        { name: 'Brawler', icon: '🏏', unlockCost: 0, energy: 2, hp: 34, dmg: 8, range: 26, speed: 56, atkCd: 0.95, size: 12, type: 'melee', weapon: 'club' },
+        { name: 'Slinger', icon: '🏹', unlockCost: 85, energy: 4, hp: 24, dmg: 10, range: 118, speed: 48, atkCd: 1.15, size: 11, type: 'ranged', weapon: 'stone' },
+        { name: 'Brute', icon: '🛡️', unlockCost: 260, energy: 7, hp: 92, dmg: 15, range: 28, speed: 38, atkCd: 1.25, size: 15, type: 'heavy', weapon: 'axe' }
+      ]
+    },
+    {
+      name: 'Ironforge',
+      enemyName: 'Steel Legion',
+      evolveCost: 1350,
+      ground: '#cbb99e',
+      path: '#ad9a7f',
+      cliff: '#64748b',
+      cliffDark: '#475569',
+      playerBase: '#0284c7',
+      playerTrim: '#7dd3fc',
+      enemyBase: '#b91c1c',
+      enemyTrim: '#fecaca',
+      units: [
+        { name: 'Bladesman', icon: '⚔️', unlockCost: 0, energy: 2, hp: 62, dmg: 15, range: 28, speed: 60, atkCd: 0.88, size: 12, type: 'melee', weapon: 'sword' },
+        { name: 'Crossbow', icon: '🎯', unlockCost: 240, energy: 4, hp: 44, dmg: 19, range: 132, speed: 50, atkCd: 1.05, size: 11, type: 'ranged', weapon: 'bolt' },
+        { name: 'Paladin', icon: '🛡️', unlockCost: 650, energy: 7, hp: 165, dmg: 26, range: 30, speed: 41, atkCd: 1.15, size: 16, type: 'heavy', weapon: 'halberd' }
+      ]
+    },
+    {
+      name: 'Skygear',
+      enemyName: 'Brass Syndicate',
+      evolveCost: 3400,
+      ground: '#c7b299',
+      path: '#9e8870',
+      cliff: '#78350f',
+      cliffDark: '#451a03',
+      playerBase: '#0891b2',
+      playerTrim: '#67e8f9',
+      enemyBase: '#9a3412',
+      enemyTrim: '#fdba74',
+      units: [
+        { name: 'Gearguard', icon: '🔧', unlockCost: 0, energy: 2, hp: 112, dmg: 26, range: 28, speed: 64, atkCd: 0.85, size: 13, type: 'melee', weapon: 'wrench' },
+        { name: 'Rifleman', icon: '🔫', unlockCost: 580, energy: 4, hp: 78, dmg: 34, range: 146, speed: 52, atkCd: 0.98, size: 12, type: 'ranged', weapon: 'bullet' },
+        { name: 'Steam Golem', icon: '🤖', unlockCost: 1450, energy: 7, hp: 300, dmg: 48, range: 32, speed: 43, atkCd: 1.1, size: 17, type: 'heavy', weapon: 'hammer' }
+      ]
+    },
+    {
+      name: 'Neonpulse',
+      enemyName: 'Rogue Drones',
+      evolveCost: 7800,
+      ground: '#1e293b',
+      path: '#0f172a',
+      cliff: '#312e81',
+      cliffDark: '#1e1b4b',
+      playerBase: '#06b6d4',
+      playerTrim: '#a5f3fc',
+      enemyBase: '#be123c',
+      enemyTrim: '#fda4af',
+      units: [
+        { name: 'Cyber Blade', icon: '⚡', unlockCost: 0, energy: 2, hp: 205, dmg: 46, range: 30, speed: 70, atkCd: 0.8, size: 13, type: 'melee', weapon: 'plasma' },
+        { name: 'Laser Sniper', icon: '🔦', unlockCost: 1300, energy: 4, hp: 140, dmg: 62, range: 160, speed: 56, atkCd: 0.92, size: 12, type: 'ranged', weapon: 'laser' },
+        { name: 'Mech Walker', icon: '🦾', unlockCost: 3100, energy: 7, hp: 540, dmg: 85, range: 34, speed: 46, atkCd: 1.05, size: 18, type: 'heavy', weapon: 'cannon' }
+      ]
+    },
+    {
+      name: 'Starbound',
+      enemyName: 'Void Armada',
+      evolveCost: null,
+      ground: '#17153b',
+      path: '#0d0c24',
+      cliff: '#4338ca',
+      cliffDark: '#1e1b4b',
+      playerBase: '#10b981',
+      playerTrim: '#6ee7b7',
+      enemyBase: '#db2777',
+      enemyTrim: '#f9a8d4',
+      units: [
+        { name: 'Nova Knight', icon: '✨', unlockCost: 0, energy: 2, hp: 380, dmg: 84, range: 32, speed: 75, atkCd: 0.76, size: 13, type: 'melee', weapon: 'nova' },
+        { name: 'Photon Ranger', icon: '☄️', unlockCost: 2800, energy: 4, hp: 260, dmg: 112, range: 172, speed: 60, atkCd: 0.85, size: 12, type: 'ranged', weapon: 'photon' },
+        { name: 'Astral Titan', icon: '👑', unlockCost: 6500, energy: 7, hp: 980, dmg: 155, range: 36, speed: 48, atkCd: 1.0, size: 19, type: 'heavy', weapon: 'star' }
+      ]
+    }
+  ];
+
+  /* ==================== SAVE STATE ==================== */
+  const SAVE_KEY = 'gamerkie_eraclash_v1';
+  const defaultSave = () => ({
+    coins: 25,
+    era: 0,
+    stage: 1,
+    prodLevel: 1,
+    baseLevel: 1,
+    unlockedUnits: [true, false, false],
+    powerLevel: 0,
+    soundOn: true
+  });
+
+  let save = loadSave();
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultSave();
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultSave(), parsed);
+    } catch {
+      return defaultSave();
+    }
+  }
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+  }
+
+  /* ==================== WEB AUDIO SFX ==================== */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!save.soundOn) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, endFreq, dur, type = 'triangle', vol = 0.08) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  const SFX = {
+    click: () => playTone(520, 680, 0.06, 'sine', 0.06),
+    deploy: () => playTone(320, 560, 0.09, 'triangle', 0.09),
+    hit: () => playTone(160, 75, 0.07, 'sawtooth', 0.05),
+    shoot: () => playTone(760, 320, 0.08, 'square', 0.04),
+    coin: () => { playTone(880, 1240, 0.09, 'sine', 0.06); },
+    upgrade: () => {
+      playTone(440, 660, 0.09, 'triangle', 0.08);
+      setTimeout(() => playTone(660, 990, 0.14, 'triangle', 0.08), 80);
+    },
+    thunder: () => {
+      playTone(220, 48, 0.35, 'sawtooth', 0.12);
+      setTimeout(() => playTone(140, 35, 0.3, 'square', 0.09), 60);
+    },
+    win: () => {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.16, 'triangle', 0.09), i * 90));
+    },
+    lose: () => {
+      [330, 277, 220].forEach((f, i) => setTimeout(() => playTone(f, f * 0.9, 0.2, 'sawtooth', 0.07), i * 130));
+    }
+  };
+
+  /* ==================== CANVAS & LOGICAL WORLD ==================== */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let viewW = 400;
+  let viewH = 740;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    const rect = document.getElementById('app').getBoundingClientRect();
+    viewW = rect.width;
+    viewH = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ==================== GAME STATE ==================== */
+  let mode = 'HUB'; // HUB | BATTLE | PAUSED | RESULT
+  let activeTab = 'battle';
+  let battleSpeed = 1;
+  let selectedUnitIdx = 0;
+
+  let battle = null;
+  let animTime = 0;
+  let screenShake = 0;
+
+  function getProdRate() {
+    return +(0.42 + (save.prodLevel - 1) * 0.15).toFixed(2);
+  }
+  function getProdCost() {
+    return Math.floor(15 * Math.pow(1.42, save.prodLevel - 1));
+  }
+  function getBaseMaxHp() {
+    return Math.floor(140 + (save.baseLevel - 1) * 55 + save.era * 160);
+  }
+  function getBaseCost() {
+    return Math.floor(25 * Math.pow(1.45, save.baseLevel - 1));
+  }
+  function getPowerCost() {
+    return save.powerLevel === 0 ? 180 : Math.floor(260 * Math.pow(1.75, save.powerLevel));
+  }
+
+  function getArenaBounds() {
+    const enemyBaseY = Math.max(122, viewH * 0.17);
+    const playerBaseY = viewH - 158;
+    const laneLeft = viewW * 0.14;
+    const laneRight = viewW * 0.86;
+    const deployTop = playerBaseY - 125;
+    const deployBottom = playerBaseY - 22;
+    return { enemyBaseY, playerBaseY, laneLeft, laneRight, deployTop, deployBottom };
+  }
+
+  function startBattle() {
+    SFX.click();
+    const eraObj = ERAS[save.era];
+    const enemyEraIdx = Math.min(ERAS.length - 1, Math.floor((save.stage - 1) / 3));
+    const stageMult = 1 + (save.stage - 1) * 0.24;
+
+    battle = {
+      playerHp: getBaseMaxHp(),
+      playerMaxHp: getBaseMaxHp(),
+      enemyHp: Math.floor(115 * stageMult + enemyEraIdx * 140),
+      enemyMaxHp: Math.floor(115 * stageMult + enemyEraIdx * 140),
+      energy: 2.5,
+      maxEnergy: 15,
+      lootCoins: 0,
+      elapsed: 0,
+      waveTimer: 1.6,
+      waveCount: 0,
+      enemyEraIdx,
+      stageMult,
+      powerCd: 0,
+      powerMaxCd: 16,
+      units: [],
+      projectiles: [],
+      particles: [],
+      floaters: [],
+      lightning: null
+    };
+
+    selectedUnitIdx = 0;
+    mode = 'BATTLE';
+    document.getElementById('hubLayer').classList.add('hidden');
+    document.getElementById('battleHud').style.display = 'block';
+    document.getElementById('btnPause').classList.remove('hidden');
+    document.getElementById('btnSpeed').classList.remove('hidden');
+    document.getElementById('battleCoinsPill').classList.remove('hidden');
+    updateBattleHud();
+  }
+
+  function spawnUnit(team, unitIdx, customX = null) {
+    if (!battle) return false;
+    const bounds = getArenaBounds();
+    const eraIdx = team === 'player' ? save.era : battle.enemyEraIdx;
+    const def = ERAS[eraIdx].units[unitIdx];
+
+    if (team === 'player') {
+      if (!save.unlockedUnits[unitIdx]) return false;
+      if (battle.energy < def.energy) return false;
+      battle.energy -= def.energy;
+      SFX.deploy();
+    }
+
+    const scale = team === 'enemy' ? (0.86 + (save.stage - 1) * 0.14) : 1;
+    const spread = (bounds.laneRight - bounds.laneLeft) * 0.6;
+    const x = customX !== null
+      ? Math.max(bounds.laneLeft + 24, Math.min(bounds.laneRight - 24, customX))
+      : viewW * 0.5 + (Math.random() - 0.5) * spread * 0.55;
+    const y = team === 'player' ? bounds.playerBaseY - 26 : bounds.enemyBaseY + 26;
+
+    battle.units.push({
+      team,
+      eraIdx,
+      unitIdx,
+      name: def.name,
+      type: def.type,
+      weapon: def.weapon,
+      x, y,
+      hp: Math.round(def.hp * scale),
+      maxHp: Math.round(def.hp * scale),
+      dmg: Math.round(def.dmg * scale),
+      range: def.range,
+      speed: def.speed,
+      atkCd: def.atkCd,
+      atkTimer: 0.15,
+      size: def.size,
+      swingAnim: 0,
+      hitFlash: 0,
+      walkPhase: Math.random() * 6.28,
+      coinReward: Math.max(4, Math.round((5 + unitIdx * 5 + save.stage * 2.2)))
+    });
+
+    spawnParticles(x, y, team === 'player' ? '#5eead4' : '#fca5a5', 6);
+    return true;
+  }
+
+  function triggerThunderPower() {
+    if (!battle || mode !== 'BATTLE' || save.powerLevel <= 0 || battle.powerCd > 0) return;
+    const enemies = battle.units.filter(u => u.team === 'enemy');
+    const bounds = getArenaBounds();
+    let tx = viewW * 0.5;
+    let ty = (bounds.enemyBaseY + bounds.playerBaseY) * 0.45;
+    if (enemies.length > 0) {
+      // Pick densest/frontmost enemy
+      enemies.sort((a, b) => b.y - a.y);
+      tx = enemies[0].x;
+      ty = enemies[0].y;
+    }
+
+    const radius = 85;
+    const strikeDmg = 55 + save.era * 65 + save.powerLevel * 40;
+    battle.powerCd = battle.powerMaxCd;
+    battle.lightning = { x: tx, y: ty, timer: 0.45 };
+    screenShake = 10;
+    SFX.thunder();
+    spawnParticles(tx, ty, '#a78bfa', 22);
+    spawnParticles(tx, ty, '#fde047', 14);
+
+    for (const u of battle.units) {
+      if (u.team === 'enemy') {
+        const d = Math.hypot(u.x - tx, u.y - ty);
+        if (d <= radius) {
+          u.hp -= strikeDmg;
+          u.hitFlash = 0.25;
+          battle.floaters.push({ x: u.x, y: u.y - 16, text: `-${strikeDmg}`, color: '#fde047', life: 0.75 });
+        }
+      }
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 8) {
+    if (!battle) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 25 + Math.random() * 90;
+      battle.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7,
+        size: 2 + Math.random() * 3.5,
+        color
+      });
+    }
+  }
+
+  /* ==================== BATTLE SIMULATION ==================== */
+  function updateBattle(dt) {
+    const b = battle;
+    const bounds = getArenaBounds();
+    b.elapsed += dt;
+
+    // Energy production
+    b.energy = Math.min(b.maxEnergy, b.energy + getProdRate() * dt);
+    if (b.powerCd > 0) b.powerCd = Math.max(0, b.powerCd - dt);
+    if (b.lightning) {
+      b.lightning.timer -= dt;
+      if (b.lightning.timer <= 0) b.lightning = null;
+    }
+
+    // Enemy wave AI
+    b.waveTimer -= dt;
+    if (b.waveTimer <= 0) {
+      b.waveCount++;
+      const packSize = b.waveCount % 4 === 0 ? Math.min(4, 2 + Math.floor(save.stage / 3)) : (b.waveCount > 2 ? 2 : 1);
+      for (let i = 0; i < packSize; i++) {
+        let uIdx = 0;
+        const roll = Math.random();
+        if (b.waveCount >= 3 && save.stage >= 2 && roll > 0.65) uIdx = 1;
+        if (b.waveCount >= 5 && save.stage >= 3 && roll > 0.84) uIdx = 2;
+        if (b.waveCount >= 6 && roll > 0.88) uIdx = 2;
+        spawnUnit('enemy', uIdx);
+      }
+      const baseDelay = Math.max(2.6, 5.2 - save.stage * 0.18 - Math.min(1.4, b.waveCount * 0.12));
+      b.waveTimer = baseDelay + Math.random() * 1.1;
+    }
+
+    // Units AI & movement
+    for (let i = 0; i < b.units.length; i++) {
+      const u = b.units[i];
+      if (u.hp <= 0) continue;
+      if (u.hitFlash > 0) u.hitFlash -= dt;
+      if (u.swingAnim > 0) u.swingAnim -= dt;
+      if (u.atkTimer > 0) u.atkTimer -= dt;
+
+      // Find nearest enemy target
+      let target = null;
+      let minDist = Infinity;
+      for (let j = 0; j < b.units.length; j++) {
+        const o = b.units[j];
+        if (o.team === u.team || o.hp <= 0) continue;
+        const d = Math.hypot(o.x - u.x, o.y - u.y);
+        if (d < minDist) {
+          minDist = d;
+          target = o;
+        }
+      }
+
+      const oppBaseY = u.team === 'player' ? bounds.enemyBaseY + 18 : bounds.playerBaseY - 18;
+      const distToBase = Math.abs(u.y - oppBaseY);
+
+      const inUnitRange = target && minDist <= u.range + target.size;
+      const inBaseRange = !target || distToBase < minDist ? distToBase <= u.range + 18 : false;
+
+      if (inUnitRange) {
+        if (u.atkTimer <= 0) {
+          performAttack(u, target, null);
+          u.atkTimer = u.atkCd;
+        }
+      } else if (distToBase <= u.range + 18) {
+        if (u.atkTimer <= 0) {
+          performAttack(u, null, u.team === 'player' ? 'enemyBase' : 'playerBase');
+          u.atkTimer = u.atkCd;
+        }
+      } else {
+        // Move toward target if fairly close, else toward opposing base
+        let goalX = viewW * 0.5;
+        let goalY = oppBaseY;
+        if (target && minDist < 150) {
+          goalX = target.x;
+          goalY = target.y;
+        } else {
+          goalX = u.x; // keep lane
+        }
+        const dx = goalX - u.x;
+        const dy = goalY - u.y;
+        const len = Math.hypot(dx, dy) || 1;
+        u.x += (dx / len) * u.speed * dt;
+        u.y += (dy / len) * u.speed * dt;
+        u.walkPhase += dt * 10;
+
+        // Soft separation from allies
+        for (let k = 0; k < b.units.length; k++) {
+          if (i === k) continue;
+          const ally = b.units[k];
+          if (ally.team !== u.team || ally.hp <= 0) continue;
+          const sx = u.x - ally.x;
+          const sy = u.y - ally.y;
+          const sd = Math.hypot(sx, sy);
+          const minSep = u.size + ally.size - 3;
+          if (sd > 0.1 && sd < minSep) {
+            const push = (minSep - sd) * 2.4 * dt;
+            u.x += (sx / sd) * push;
+            u.y += (sy / sd) * push * 0.5;
+          }
+        }
+        u.x = Math.max(bounds.laneLeft + 16, Math.min(bounds.laneRight - 16, u.x));
+      }
+    }
+
+    // Projectiles
+    for (let i = b.projectiles.length - 1; i >= 0; i--) {
+      const p = b.projectiles[i];
+      if (p.targetUnit && p.targetUnit.hp > 0) {
+        p.tx = p.targetUnit.x;
+        p.ty = p.targetUnit.y;
+      }
+      const dx = p.tx - p.x;
+      const dy = p.ty - p.y;
+      const dist = Math.hypot(dx, dy);
+      const step = p.speed * dt;
+      if (dist <= step + 8) {
+        if (p.targetBase) {
+          damageBase(p.targetBase, p.dmg, p.tx, p.ty);
+        } else if (p.targetUnit && p.targetUnit.hp > 0) {
+          p.targetUnit.hp -= p.dmg;
+          p.targetUnit.hitFlash = 0.16;
+          spawnParticles(p.tx, p.ty, p.color, 5);
+        }
+        b.projectiles.splice(i, 1);
+      } else {
+        p.x += (dx / dist) * step;
+        p.y += (dy / dist) * step;
+      }
+    }
+
+    // Clean up defeated units & grant coins
+    for (let i = b.units.length - 1; i >= 0; i--) {
+      const u = b.units[i];
+      if (u.hp <= 0) {
+        spawnParticles(u.x, u.y, u.team === 'player' ? '#34d399' : '#fb7185', 11);
+        if (u.team === 'enemy') {
+          b.lootCoins += u.coinReward;
+          SFX.coin();
+          b.floaters.push({ x: u.x, y: u.y - 10, text: `+${u.coinReward}🪙`, color: '#fde047', life: 0.9 });
+        }
+        b.units.splice(i, 1);
+      }
+    }
+
+    // Particles & Floaters
+    for (let i = b.particles.length - 1; i >= 0; i--) {
+      const p = b.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) b.particles.splice(i, 1);
+    }
+    for (let i = b.floaters.length - 1; i >= 0; i--) {
+      const f = b.floaters[i];
+      f.y -= 28 * dt;
+      f.life -= dt;
+      if (f.life <= 0) b.floaters.splice(i, 1);
+    }
+
+    // Check Win / Loss
+    if (b.enemyHp <= 0) {
+      finishBattle(true);
+    } else if (b.playerHp <= 0) {
+      finishBattle(false);
+    }
+  }
+
+  function performAttack(u, targetUnit, targetBase) {
+    u.swingAnim = 0.24;
+    const bounds = getArenaBounds();
+    if (u.type === 'ranged') {
+      SFX.shoot();
+      const tx = targetUnit ? targetUnit.x : viewW * 0.5;
+      const ty = targetUnit ? targetUnit.y : (targetBase === 'enemyBase' ? bounds.enemyBaseY : bounds.playerBaseY);
+      const col = u.team === 'player' ? '#67e8f9' : '#fda4af';
+      battle.projectiles.push({
+        x: u.x, y: u.y,
+        tx, ty,
+        targetUnit, targetBase,
+        dmg: u.dmg,
+        speed: 310,
+        color: col
+      });
+    } else {
+      SFX.hit();
+      if (targetBase) {
+        damageBase(targetBase, u.dmg, u.x, targetBase === 'enemyBase' ? bounds.enemyBaseY + 12 : bounds.playerBaseY - 12);
+      } else if (targetUnit) {
+        targetUnit.hp -= u.dmg;
+        targetUnit.hitFlash = 0.16;
+        spawnParticles(targetUnit.x, targetUnit.y, '#fef08a', 4);
+      }
+    }
+  }
+
+  function damageBase(which, dmg, fx, fy) {
+    screenShake = Math.max(screenShake, 4);
+    spawnParticles(fx, fy, '#fb923c', 7);
+    if (which === 'enemyBase') {
+      battle.enemyHp = Math.max(0, battle.enemyHp - dmg);
+    } else {
+      battle.playerHp = Math.max(0, battle.playerHp - dmg);
+    }
+  }
+
+  function finishBattle(won) {
+    mode = 'RESULT';
+    const bonus = won ? Math.round(35 + save.stage * 28 + save.era * 45) : 0;
+    const total = battle.lootCoins + bonus;
+    save.coins += total;
+    if (won) {
+      save.stage += 1;
+      SFX.win();
+      screenShake = 12;
+    } else {
+      SFX.lose();
+    }
+    persistSave();
+
+    const titleEl = document.getElementById('resTitle');
+    titleEl.textContent = won ? 'ENEMY DESTROYED!' : 'BASE OVERRUN!';
+    titleEl.className = 'modal-title ' + (won ? 'win' : 'lose');
+    document.getElementById('resVisual').textContent = won ? '🎁' : '🛡️';
+    document.getElementById('resLoot').textContent = `+${battle.lootCoins}`;
+    document.getElementById('resBonus').textContent = `+${bonus}`;
+    document.getElementById('resTotal').textContent = `+${total} 🪙`;
+    document.getElementById('btnResultContinue').textContent = won ? 'CLAIM REWARD' : 'UPGRADE & RETRY';
+    document.getElementById('resultModal').classList.add('show');
+    updateTopHud();
+  }
+
+  function returnToHub() {
+    mode = 'HUB';
+    battle = null;
+    document.getElementById('resultModal').classList.remove('show');
+    document.getElementById('settingsModal').classList.remove('show');
+    document.getElementById('battleHud').style.display = 'none';
+    document.getElementById('btnPause').classList.add('hidden');
+    document.getElementById('btnSpeed').classList.add('hidden');
+    document.getElementById('battleCoinsPill').classList.add('hidden');
+    document.getElementById('hubLayer').classList.remove('hidden');
+    refreshHubUI();
+  }
+
+  /* ==================== RENDERING ==================== */
+  function render() {
+    const era = ERAS[save.era];
+    const bounds = getArenaBounds();
+
+    ctx.save();
+    if (screenShake > 0.2) {
+      const sx = (Math.random() - 0.5) * screenShake;
+      const sy = (Math.random() - 0.5) * screenShake;
+      ctx.translate(sx, sy);
+      screenShake *= 0.85;
+    } else {
+      screenShake = 0;
+    }
+
+    // 1. Ground base
+    ctx.fillStyle = era.ground;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // 2. Central battle road
+    const roadX = bounds.laneLeft;
+    const roadW = bounds.laneRight - bounds.laneLeft;
+    ctx.fillStyle = era.path;
+    ctx.beginPath();
+    ctx.roundRect(roadX, bounds.enemyBaseY - 10, roadW, bounds.playerBaseY - bounds.enemyBaseY + 20, 18);
+    ctx.fill();
+
+    // Subtle road grid/stones depending on era
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = save.era >= 3 ? '#38bdf8' : '#000000';
+    ctx.lineWidth = 2;
+    for (let y = bounds.enemyBaseY + 25; y < bounds.playerBaseY - 15; y += 46) {
+      ctx.beginPath();
+      ctx.moveTo(roadX + 14, y);
+      ctx.lineTo(roadX + roadW - 14, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Side cliffs / terrain borders
+    drawCliffs(era, bounds);
+
+    // 4. Enemy & Player Fortresses
+    const eEra = battle ? ERAS[battle.enemyEraIdx] : ERAS[Math.min(ERAS.length - 1, Math.floor((save.stage - 1) / 3))];
+    drawFortress(viewW * 0.5, bounds.enemyBaseY, eEra.enemyBase, eEra.enemyTrim, true, battle ? battle.enemyHp / battle.enemyMaxHp : 1, battle ? `${Math.ceil(battle.enemyHp)}/${battle.enemyMaxHp}` : '');
+    drawFortress(viewW * 0.5, bounds.playerBaseY, era.playerBase, era.playerTrim, false, battle ? battle.playerHp / battle.playerMaxHp : 1, battle ? `${Math.ceil(battle.playerHp)}/${battle.playerMaxHp}` : '');
+
+    // 5. Tactical deploy zone (visible in battle)
+    if (mode === 'BATTLE' || mode === 'PAUSED') {
+      ctx.save();
+      const pulse = 0.14 + Math.sin(animTime * 4) * 0.04;
+      ctx.fillStyle = `rgba(52, 211, 153, ${pulse})`;
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.roundRect(bounds.laneLeft + 10, bounds.deployTop, roadW - 20, bounds.deployBottom - bounds.deployTop, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Battle entities
+    if (battle) {
+      // Sort units by Y for natural 2.5D depth
+      const sorted = [...battle.units].sort((a, b) => a.y - b.y);
+      for (const u of sorted) drawUnit(u);
+
+      // Projectiles
+      for (const p of battle.projectiles) {
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Thunder Strike Visual
+      if (battle.lightning) {
+        const l = battle.lightning;
+        const alpha = Math.min(1, l.timer * 2.5);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = '#a78bfa';
+        ctx.shadowBlur = 20;
+        ctx.beginPath();
+        ctx.moveTo(l.x + 12, 0);
+        ctx.lineTo(l.x - 16, l.y * 0.4);
+        ctx.lineTo(l.x + 14, l.y * 0.72);
+        ctx.lineTo(l.x, l.y);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.35)';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 85 * (1 - l.timer), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Particles
+      for (const p of battle.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Floaters
+      for (const f of battle.floaters) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life * 1.6);
+        ctx.font = '900 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(f.text, f.x + 1, f.y + 1);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawCliffs(era, bounds) {
+    const leftW = bounds.laneLeft;
+    const rightX = bounds.laneRight;
+
+    // Left cliff ridge
+    ctx.fillStyle = era.cliffDark;
+    ctx.beginPath();
+    ctx.moveTo(0, bounds.enemyBaseY - 30);
+    for (let y = bounds.enemyBaseY; y <= viewH; y += 55) {
+      const jitter = Math.sin(y * 0.04) * 8;
+      ctx.lineTo(leftW + jitter, y);
+    }
+    ctx.lineTo(0, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = era.cliff;
+    ctx.beginPath();
+    ctx.moveTo(0, bounds.enemyBaseY - 30);
+    for (let y = bounds.enemyBaseY; y <= viewH; y += 55) {
+      const jitter = Math.sin(y * 0.04) * 8;
+      ctx.lineTo(leftW - 10 + jitter, y);
+    }
+    ctx.lineTo(0, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right cliff ridge
+    ctx.fillStyle = era.cliffDark;
+    ctx.beginPath();
+    ctx.moveTo(viewW, bounds.enemyBaseY - 30);
+    for (let y = bounds.enemyBaseY; y <= viewH; y += 55) {
+      const jitter = Math.cos(y * 0.04) * 8;
+      ctx.lineTo(rightX + jitter, y);
+    }
+    ctx.lineTo(viewW, viewH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = era.cliff;
+    ctx.beginPath();
+    ctx.moveTo(viewW, bounds.enemyBaseY - 30);
+    for (let y = bounds.enemyBaseY; y <= viewH; y += 55) {
+      const jitter = Math.cos(y * 0.04) * 8;
+      ctx.lineTo(rightX + 10 + jitter, y);
+    }
+    ctx.lineTo(viewW, viewH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawFortress(cx, cy, mainCol, trimCol, isEnemy, hpRatio, hpLabel) {
+    ctx.save();
+    // Side palisade/walls
+    ctx.fillStyle = isEnemy ? '#451a03' : '#1e293b';
+    ctx.fillRect(0, cy - 10, cx - 54, 18);
+    ctx.fillRect(cx + 54, cy - 10, viewW - (cx + 54), 18);
+    ctx.fillStyle = trimCol;
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(0, cy - 10, cx - 54, 4);
+    ctx.fillRect(cx + 54, cy - 10, viewW - (cx + 54), 4);
+    ctx.globalAlpha = 1;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 12, 56, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main Bastion Octagon
+    ctx.fillStyle = mainCol;
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(cx - 48, cy - 26, 96, 46, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Citadel Core
+    ctx.fillStyle = 'rgba(15,23,42,0.45)';
+    ctx.beginPath();
+    ctx.roundRect(cx - 32, cy - 16, 64, 26, 8);
+    ctx.fill();
+
+    // Glowing Energy Banner
+    const wave = Math.sin(animTime * 5 + (isEnemy ? 0 : 2)) * 3;
+    ctx.fillStyle = trimCol;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 3, 10 + wave * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // HP Bar during battle
+    if (hpLabel) {
+      const bw = 98;
+      const bh = 11;
+      const bx = cx - bw / 2;
+      const by = isEnemy ? cy - 42 : cy + 28;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 5);
+      ctx.fill();
+      ctx.fillStyle = isEnemy ? '#ef4444' : '#22c55e';
+      ctx.beginPath();
+      ctx.roundRect(bx + 1.5, by + 1.5, Math.max(0, (bw - 3) * hpRatio), bh - 3, 4);
+      ctx.fill();
+
+      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(hpLabel, cx, by + 8.5);
+    }
+
+    ctx.restore();
+  }
+
+  function drawUnit(u) {
+    ctx.save();
+    const bob = Math.sin(u.walkPhase) * 2.2;
+    const isPlayer = u.team === 'player';
+    const bodyCol = u.hitFlash > 0 ? '#ffffff' : (isPlayer ? '#10b981' : '#ef4444');
+    const accentCol = isPlayer ? '#a7f3d0' : '#fecaca';
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(u.x, u.y + u.size * 0.72, u.size * 0.85, u.size * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(u.x, u.y + bob);
+
+    // Heavy unit shield aura
+    if (u.type === 'heavy') {
+      ctx.strokeStyle = accentCol;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, u.size + 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Body torso
+    ctx.fillStyle = bodyCol;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, u.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Helmet / Head visor
+    ctx.fillStyle = accentCol;
+    ctx.beginPath();
+    ctx.arc(0, isPlayer ? -3 : 3, u.size * 0.44, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Weapon animation
+    const swing = u.swingAnim > 0 ? Math.sin(u.swingAnim * 25) * 0.9 : 0;
+    ctx.save();
+    ctx.rotate((isPlayer ? -Math.PI / 2 : Math.PI / 2) + swing);
+    ctx.strokeStyle = u.type === 'ranged' ? '#fde047' : '#e2e8f0';
+    ctx.lineWidth = u.type === 'heavy' ? 4 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(u.size * 0.5, 4);
+    ctx.lineTo(u.size + (u.type === 'ranged' ? 6 : 10), 4);
+    ctx.stroke();
+    ctx.restore();
+
+    // Mini HP bar if damaged
+    if (u.hp < u.maxHp) {
+      const w = u.size * 2.1;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(-w / 2, -u.size - 9, w, 4);
+      ctx.fillStyle = isPlayer ? '#34d399' : '#fb7185';
+      ctx.fillRect(-w / 2, -u.size - 9, w * Math.max(0, u.hp / u.maxHp), 4);
+    }
+
+    ctx.restore();
+  }
+
+  /* ==================== UI UPDATES ==================== */
+  function updateTopHud() {
+    document.getElementById('totalCoinsText').textContent = save.coins;
+    document.getElementById('topEraName').textContent = ERAS[save.era].name;
+    document.getElementById('topStageNum').textContent = `Stage ${save.stage}`;
+    if (battle) {
+      document.getElementById('battleCoinsText').textContent = battle.lootCoins;
+    }
+  }
+
+  function refreshHubUI() {
+    updateTopHud();
+    const era = ERAS[save.era];
+    const enemyEra = ERAS[Math.min(ERAS.length - 1, Math.floor((save.stage - 1) / 3))];
+
+    // Battle Tab
+    document.getElementById('hubPlayerEra').textContent = era.name;
+    document.getElementById('hubEnemyStage').textContent = save.stage;
+    document.getElementById('hubEnemyName').textContent = enemyEra.enemyName;
+
+    // Upgrades Tab
+    document.getElementById('upgEraLabel').textContent = era.name;
+    const grid = document.getElementById('unitUnlockGrid');
+    grid.innerHTML = '';
+    era.units.forEach((u, idx) => {
+      const unlocked = save.unlockedUnits[idx];
+      const card = document.createElement('div');
+      card.className = 'u-card' + (unlocked ? ' unlocked' : '');
+      card.innerHTML = `
+        <div class="u-ico">${u.icon}</div>
+        <div class="u-name">${u.name}</div>
+        <div class="u-stat">⚡${u.energy} • ❤️${u.hp}</div>
+      `;
+      if (unlocked) {
+        const tag = document.createElement('div');
+        tag.className = 'owned-tag';
+        tag.textContent = '✓ READY';
+        card.appendChild(tag);
+      } else {
+        const btn = document.createElement('button');
+        btn.className = 'buy-btn';
+        btn.disabled = save.coins < u.unlockCost;
+        btn.innerHTML = `<span class="coin-dot" style="width:12px;height:12px;"></span> ${u.unlockCost}`;
+        btn.onclick = () => {
+          if (save.coins >= u.unlockCost) {
+            save.coins -= u.unlockCost;
+            save.unlockedUnits[idx] = true;
+            SFX.upgrade();
+            persistSave();
+            refreshHubUI();
+          }
+        };
+        card.appendChild(btn);
+      }
+      grid.appendChild(card);
+    });
+
+    const pCost = getProdCost();
+    document.getElementById('prodRateVal').textContent = `${getProdRate()} / sec (Lv.${save.prodLevel})`;
+    document.getElementById('prodCostText').textContent = pCost;
+    document.getElementById('btnBuyProd').disabled = save.coins < pCost;
+
+    const bCost = getBaseCost();
+    document.getElementById('baseHpVal').textContent = `${getBaseMaxHp()} HP (Lv.${save.baseLevel})`;
+    document.getElementById('baseCostText').textContent = bCost;
+    document.getElementById('btnBuyBase').disabled = save.coins < bCost;
+
+    const evolveBox = document.getElementById('evolveBox');
+    if (save.era < ERAS.length - 1) {
+      evolveBox.classList.remove('hidden');
+      const nextEra = ERAS[save.era + 1];
+      document.getElementById('nextEraName').textContent = `${nextEra.name} Era`;
+      document.getElementById('evolveCostText').textContent = era.evolveCost;
+      document.getElementById('btnEvolve').disabled = save.coins < era.evolveCost;
+    } else {
+      evolveBox.classList.add('hidden');
+    }
+
+    // Tactics / Power Tab
+    const pwCost = getPowerCost();
+    document.getElementById('powerCostText').textContent = pwCost;
+    document.getElementById('btnBuyPower').disabled = save.coins < pwCost;
+    if (save.powerLevel === 0) {
+      document.getElementById('powerDescVal').textContent = 'Unlock AoE Lightning (16s CD)';
+      document.getElementById('powerTipText').textContent = 'Unlock Thunder Strike to blast enemy squads mid-battle!';
+    } else {
+      const dmg = 55 + save.era * 65 + save.powerLevel * 40;
+      document.getElementById('powerDescVal').textContent = `Lv.${save.powerLevel} • ${dmg} AoE Damage`;
+      document.getElementById('powerTipText').textContent = 'Ready for battle! Upgrade further to melt tough waves.';
+    }
+
+    // Tabs visibility
+    document.getElementById('tabBattle').classList.toggle('hidden', activeTab !== 'battle');
+    document.getElementById('tabUpgrades').classList.toggle('hidden', activeTab !== 'upgrades');
+    document.getElementById('tabPowers').classList.toggle('hidden', activeTab !== 'powers');
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === activeTab);
+    });
+  }
+
+  function updateBattleHud() {
+    if (!battle) return;
+    const era = ERAS[save.era];
+    const whole = Math.floor(battle.energy);
+    const frac = (battle.energy - whole) * 100;
+
+    document.getElementById('energyInt').textContent = whole;
+    document.getElementById('energyFill').style.width = `${frac}%`;
+    document.getElementById('battleRateText').textContent = `${getProdRate()}/s`;
+    document.getElementById('battleCoinsText').textContent = battle.lootCoins;
+
+    era.units.forEach((u, idx) => {
+      const btn = document.getElementById(`deploy${idx}`);
+      const unlocked = save.unlockedUnits[idx];
+      const canAfford = unlocked && battle.energy >= u.energy;
+      btn.className = 'deploy-btn'
+        + (canAfford ? ' ready' : '')
+        + (!unlocked ? ' locked' : (!canAfford ? ' cant-afford' : ''))
+        + (selectedUnitIdx === idx && unlocked ? ' selected' : '');
+
+      if (!unlocked) {
+        btn.innerHTML = `<span class="d-ico">🔒</span><span class="d-name">${u.name}</span><span class="d-cost">Locked</span>`;
+      } else {
+        btn.innerHTML = `<span class="d-ico">${u.icon}</span><span class="d-name">${u.name}</span><span class="d-cost">⚡${u.energy}</span>`;
+      }
+    });
+
+    const pBtn = document.getElementById('btnUsePower');
+    const pLbl = document.getElementById('powerCdLabel');
+    if (save.powerLevel === 0) {
+      pBtn.disabled = true;
+      pLbl.textContent = 'LOCKED';
+    } else if (battle.powerCd > 0) {
+      pBtn.disabled = true;
+      pLbl.textContent = `${Math.ceil(battle.powerCd)}s`;
+    } else {
+      pBtn.disabled = false;
+      pLbl.textContent = 'STRIKE!';
+    }
+  }
+
+  /* ==================== EVENT BINDINGS ==================== */
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SFX.click();
+      activeTab = btn.dataset.tab;
+      refreshHubUI();
+    });
+  });
+
+  document.getElementById('btnFight').addEventListener('click', startBattle);
+
+  document.getElementById('btnBuyProd').addEventListener('click', () => {
+    const cost = getProdCost();
+    if (save.coins >= cost) {
+      save.coins -= cost;
+      save.prodLevel++;
+      SFX.upgrade();
+      persistSave();
+      refreshHubUI();
+    }
+  });
+
+  document.getElementById('btnBuyBase').addEventListener('click', () => {
+    const cost = getBaseCost();
+    if (save.coins >= cost) {
+      save.coins -= cost;
+      save.baseLevel++;
+      SFX.upgrade();
+      persistSave();
+      refreshHubUI();
+    }
+  });
+
+  document.getElementById('btnEvolve').addEventListener('click', () => {
+    const era = ERAS[save.era];
+    if (era.evolveCost && save.coins >= era.evolveCost && save.era < ERAS.length - 1) {
+      save.coins -= era.evolveCost;
+      save.era++;
+      save.unlockedUnits = [true, false, false];
+      SFX.win();
+      persistSave();
+      refreshHubUI();
+    }
+  });
+
+  document.getElementById('btnBuyPower').addEventListener('click', () => {
+    const cost = getPowerCost();
+    if (save.coins >= cost) {
+      save.coins -= cost;
+      save.powerLevel++;
+      SFX.upgrade();
+      persistSave();
+      refreshHubUI();
+    }
+  });
+
+  // Deploy unit buttons
+  [0, 1, 2].forEach(idx => {
+    document.getElementById(`deploy${idx}`).addEventListener('click', () => {
+      if (mode !== 'BATTLE' || !save.unlockedUnits[idx]) return;
+      selectedUnitIdx = idx;
+      spawnUnit('player', idx);
+      updateBattleHud();
+    });
+  });
+
+  document.getElementById('btnUsePower').addEventListener('click', () => {
+    triggerThunderPower();
+    updateBattleHud();
+  });
+
+  // Tap inside deploy zone on canvas for lane placement
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'BATTLE' || !battle) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const b = getArenaBounds();
+    if (y >= b.deployTop - 15 && y <= b.deployBottom + 20 && x >= b.laneLeft && x <= b.laneRight) {
+      spawnUnit('player', selectedUnitIdx, x);
+      updateBattleHud();
+    }
+  });
+
+  // Speed toggle
+  document.getElementById('btnSpeed').addEventListener('click', () => {
+    SFX.click();
+    battleSpeed = battleSpeed === 1 ? 2 : 1;
+    const btn = document.getElementById('btnSpeed');
+    btn.textContent = `${battleSpeed}x`;
+    btn.classList.toggle('active-speed', battleSpeed === 2);
+  });
+
+  // Pause & Settings
+  function openSettingsModal(isPause) {
+    SFX.click();
+    if (mode === 'BATTLE') mode = 'PAUSED';
+    document.getElementById('settingsTitle').textContent = isPause ? 'PAUSED' : 'SETTINGS';
+    document.getElementById('btnToggleSound').textContent = save.soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+    const inBattle = !!battle;
+    document.getElementById('btnResume').classList.toggle('hidden', !inBattle);
+    document.getElementById('btnRetreat').classList.toggle('hidden', !inBattle);
+    document.getElementById('btnResetSave').classList.toggle('hidden', inBattle);
+    document.getElementById('settingsModal').classList.add('show');
+  }
+
+  document.getElementById('btnSettings').addEventListener('click', () => openSettingsModal(false));
+  document.getElementById('btnPause').addEventListener('click', () => openSettingsModal(true));
+
+  document.getElementById('btnCloseSettings').addEventListener('click', () => {
+    SFX.click();
+    document.getElementById('settingsModal').classList.remove('show');
+    if (mode === 'PAUSED') mode = 'BATTLE';
+  });
+
+  document.getElementById('btnResume').addEventListener('click', () => {
+    SFX.click();
+    document.getElementById('settingsModal').classList.remove('show');
+    if (mode === 'PAUSED') mode = 'BATTLE';
+  });
+
+  document.getElementById('btnRetreat').addEventListener('click', () => {
+    if (battle) {
+      save.coins += battle.lootCoins;
+      persistSave();
+    }
+    SFX.click();
+    returnToHub();
+  });
+
+  document.getElementById('btnToggleSound').addEventListener('click', () => {
+    save.soundOn = !save.soundOn;
+    persistSave();
+    document.getElementById('btnToggleSound').textContent = save.soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+    if (save.soundOn) SFX.click();
+  });
+
+  document.getElementById('btnResetSave').addEventListener('click', () => {
+    if (confirm('Reset all coins, eras, and upgrades?')) {
+      save = defaultSave();
+      persistSave();
+      document.getElementById('settingsModal').classList.remove('show');
+      refreshHubUI();
+    }
+  });
+
+  document.getElementById('btnResultContinue').addEventListener('click', () => {
+    SFX.click();
+    returnToHub();
+  });
+
+  /* ==================== MAIN LOOP ==================== */
+  let lastTs = performance.now();
+  function loop(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    animTime += rawDt;
+
+    if (mode === 'BATTLE' && battle) {
+      updateBattle(rawDt * battleSpeed);
+      updateBattleHud();
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  refreshHubUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
